@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Torre di Regali</title><style>
+*{box-sizing:border-box;margin:0;font-family:system-ui}body{background:#0b1a2e;color:#fff;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px}
+.pill{background:rgba(0,0,0,.45);padding:8px 14px;border-radius:99px;font-weight:700}#ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,15,35,.55)}
+.card{background:#132a4a;padding:26px;border-radius:20px;text-align:center;max-width:90vw}button{background:#e63946;color:#fff;border:0;padding:13px 28px;border-radius:99px;font-size:17px;font-weight:800;cursor:pointer;margin-top:14px}
+p{margin-top:8px;color:#cfe2f7;line-height:1.4}</style></head><body>
+<div id="hud"><div class="pill">🎁 Punti: <span id="sc">0</span></div><div class="pill">💨 Vento: <span id="wi">0</span></div><div class="pill">🏆 Record: <span id="be">0</span></div></div>
+<canvas id="c"></canvas><div id="ov"><div class="card"><h1>🎁 Torre di Regali</h1><p> Tocca, clicca o premi SPAZIO per far cadere il pacco.<br>Impilali più in alto che puoi: attento al vento e all'equilibrio!</p><button id="btn">▶ Start</button></div></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');let W,H,run=false,score=0,best=+localStorage.torreBest||0,wind=0,t=0;
+let boxes=[],cur=null,fall=null,snow=[],cam=0;const cols=['#e63946','#2a9d8f','#f4a261','#4361ee','#9b5de5','#f15bb5'];
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}addEventListener('resize',rs);rs();
+for(let i=0;i<120;i++)snow.push({x:Math.random()*2000,y:Math.random()*1200,r:1+Math.random()*2.5,s:.4+Math.random()});
+function ground(){return H-70}
+function spawn(){let w=Math.max(56,120-score*2);cur={x:W/2,y:90,w:w,h:44,c:cols[score%cols.length],dir:1}}
+function start(){score=0;boxes=[];fall=null;cam=0;run=true;document.getElementById('ov').style.display='none';spawn();upd()}
+function upd(){sc.textContent=score;be.textContent=best;wi.textContent=(wind>0?'→ ':'← ')+Math.abs(wind).toFixed(1)}
+function over(msg){run=false;best=Math.max(best,score);localStorage.torreBest=best;upd();ov.style.display='flex';ov.querySelector('h1').textContent=msg;ov.querySelector('p').innerHTML='Hai impilato <b>'+score+'</b> pacchi regalo!';btn.textContent='↻ Ricomincia'}
+function drop(){if(!run||!cur)return;fall={...cur,vy:0};cur=null}
+btn.onclick=start;addEventListener('keydown',e=>{if(e.code=='Space'){e.preventDefault();run?drop():start()}});
+cv.addEventListener('pointerdown',drop);
+function drawBox(b,y){x.fillStyle=b.c;x.fillRect(b.x-b.w/2,y-b.h,b.w,b.h);x.fillStyle='rgba(255,255,255,.85)';x.fillRect(b.x-4,y-b.h,8,b.h);x.fillRect(b.x-b.w/2,y-b.h/2-4,b.w,8);x.strokeStyle='rgba(0,0,0,.3)';x.strokeRect(b.x-b.w/2,y-b.h,b.w,b.h);x.font='20px serif';x.textAlign='center';x.fillText('🎀',b.x,y-b.h-2)}
+function loop(){t++;let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1a2e');g.addColorStop(1,'#1d3a5f');x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle='#fff';snow.forEach(s=>{s.y+=s.s;s.x+=Math.sin(t/40+s.r)*.4+wind*.15;if(s.y>H){s.y=-5;s.x=Math.random()*W}if(s.x>W)s.x=0;if(s.x<0)s.x=W;x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()});
+ wind=Math.sin(t/180)*2.2;if(run)upd();
+ let target=Math.max(0,boxes.length*44-(H-320));cam+=(target-cam)*.06;
+ x.fillStyle='#eaf6ff';x.fillRect(0,ground()+cam,W,70);x.font='28px serif';x.textAlign='left';x.fillText('🎄',20,ground()+cam-6);x.fillText('⛄',W-60,ground()+cam-6);
+ x.fillStyle='#8a5a2b';x.fillRect(W/2-90,ground()+cam-14,180,14);
+ boxes.forEach((b,i)=>drawBox(b,ground()-14-i*44+cam));
+ if(run&&cur){cur.x+=cur.dir*(2.4+score*.12)+wind*.35;if(cur.x>W-70||cur.x<70)cur.dir*=-1;x.strokeStyle='rgba(255,255,255,.6)';x.beginPath();x.moveTo(cur.x,0);x.lineTo(cur.x,cur.y-44);x.stroke();drawBox(cur,cur.y+cam*.0)}
+ if(fall){fall.vy+=.55;fall.y+=fall.vy;fall.x+=wind*.55;let topY=ground()-14-boxes.length*44+cam;
+  if(fall.y+cam>=topY){let prev=boxes[boxes.length-1];let cx=prev?prev.x:W/2;let off=Math.abs(fall.x-cx);
+   if(off>fall.w*.72){over('💥 La torre è caduta!')}else{fall.x+= (cx-fall.x)*.15;boxes.push(fall);score++;if(off<10)score++;fall=null;spawn();upd()}}
+  else drawBox(fall,fall.y+cam)}
+ requestAnimationFrame(loop)}loop();upd();
+</script></body></html>
